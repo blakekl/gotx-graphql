@@ -27,17 +27,38 @@ export interface ThemeView {
   }[];
 }
 
-export function loadTheme(send: Send, themeId: number): Promise<ThemeView> {
-  return send<ThemeView>(
-    `query Theme($themeId: Int!) {
+export async function loadTheme(
+  send: Send,
+  themeId: number,
+): Promise<ThemeView> {
+  const result: ThemeView = {
+    themeYearCategories: [],
+    themeDetailWithCategories: [],
+    nominationCountByThemeByCategory: [],
+  };
+  for (let offset = 0; offset <= 100000; offset += 100) {
+    const page = await send<ThemeView>(
+      `query Theme($themeId: Int!, $offset: Int!) {
     themeYearCategories(themeId: $themeId) { key label minYear maxYear }
-    themeDetailWithCategories(themeId: $themeId) {
+    themeDetailWithCategories(themeId: $themeId, limit:100, offset:$offset) {
       gameId gameTitle year yearCategory screenscraperId
     }
-    nominationCountByThemeByCategory { themeId category count }
+    nominationCountByThemeByCategory(limit:100, offset:$offset) { themeId category count }
   }`,
-    { themeId },
-  );
+      { themeId, offset },
+    );
+    result.themeYearCategories = page.themeYearCategories;
+    result.themeDetailWithCategories.push(...page.themeDetailWithCategories);
+    result.nominationCountByThemeByCategory.push(
+      ...page.nominationCountByThemeByCategory,
+    );
+    if (
+      page.themeDetailWithCategories.length < 100 &&
+      page.nominationCountByThemeByCategory.length < 100
+    )
+      return result;
+  }
+  throw new Error('Complete dataset exceeds supported pagination range.');
 }
 
 // Render even empty buckets in server-defined display order. Match the theme ID,
@@ -71,17 +92,36 @@ export interface DashboardView {
   }[];
 }
 
-export function loadDashboard(
+export async function loadDashboard(
   send: Send,
   nominationType: string,
   creationDate: string,
 ): Promise<DashboardView> {
-  return send<DashboardView>(
-    `query Dashboard($type: String!, $date: String!) {
-    gamesByNomination(nominationType: $type) { id screenscraperId igdbId }
-    nominationSuccessPercentByUser { id earnedPoints successRate }
-    gotyThemesForYear(creationDate: $date) { id creationDate winnerGameId }
+  const result: DashboardView = {
+    gamesByNomination: [],
+    nominationSuccessPercentByUser: [],
+    gotyThemesForYear: [],
+  };
+  for (let offset = 0; offset <= 100000; offset += 100) {
+    const page = await send<DashboardView>(
+      `query Dashboard($type: String!, $date: String!, $offset: Int!) {
+    gamesByNomination(nominationType: $type, limit:100, offset:$offset) { id screenscraperId igdbId }
+    nominationSuccessPercentByUser(limit:100, offset:$offset) { id earnedPoints successRate }
+    gotyThemesForYear(creationDate: $date, limit:100, offset:$offset) { id creationDate winnerGameId }
   }`,
-    { type: nominationType, date: creationDate },
-  );
+      { type: nominationType, date: creationDate, offset },
+    );
+    result.gamesByNomination.push(...page.gamesByNomination);
+    result.nominationSuccessPercentByUser.push(
+      ...page.nominationSuccessPercentByUser,
+    );
+    result.gotyThemesForYear.push(...page.gotyThemesForYear);
+    if (
+      page.gamesByNomination.length < 100 &&
+      page.nominationSuccessPercentByUser.length < 100 &&
+      page.gotyThemesForYear.length < 100
+    )
+      return result;
+  }
+  throw new Error('Complete dataset exceeds supported pagination range.');
 }

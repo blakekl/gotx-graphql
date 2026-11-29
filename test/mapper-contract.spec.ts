@@ -11,7 +11,12 @@ import { StatsService } from '../src/stats/stats.service.js';
 // separately exercised against PostgreSQL in the compiled Fastify e2e suite.
 const database = (rows: Record<string, unknown>[]) => {
   const query = vi.fn().mockResolvedValue({ rows });
-  return { query, service: { query } as unknown as DatabaseService };
+  const queryPage = vi.fn().mockResolvedValue({ rows });
+  return {
+    query,
+    queryPage,
+    service: { query, queryPage } as unknown as DatabaseService,
+  };
 };
 
 describe('service mapper contracts', () => {
@@ -122,9 +127,10 @@ describe('service mapper contracts', () => {
         themeId: 5,
       },
     ]);
-    expect(db.query).toHaveBeenCalledWith(
+    expect(db.queryPage).toHaveBeenCalledWith(
       expect.stringContaining('WHERE nomination_type = $1'),
       ['gotm'],
+      {},
     );
   });
 
@@ -173,7 +179,7 @@ describe('service mapper contracts', () => {
   it('propagates database failures from every service rather than returning plausible empty data', async () => {
     const failure = new Error('synthetic database failure');
     const query = vi.fn().mockRejectedValue(failure);
-    const db = { query } as unknown as DatabaseService;
+    const db = { query, queryPage: query } as unknown as DatabaseService;
     for (const operation of [
       () => new GamesService(db).findById(5),
       () => new UsersService(db).findById(2),

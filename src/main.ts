@@ -1,11 +1,9 @@
 import { NestFactory } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
-import {
-  FastifyAdapter,
-  NestFastifyApplication,
-} from '@nestjs/platform-fastify';
+import { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { AppModule } from './app.module.js';
 import { DatabaseService } from './database/database.service.js';
+import { createApiAdapter } from './api-adapter.js';
 import {
   ConfigurationError,
   runtimeConfiguration,
@@ -17,7 +15,7 @@ async function bootstrap() {
   try {
     app = await NestFactory.create<NestFastifyApplication>(
       AppModule,
-      new FastifyAdapter(),
+      createApiAdapter(new ConfigService()),
       { abortOnError: false, logger: false },
     );
     const { port, host, shutdownMs } = runtimeConfiguration(
@@ -36,7 +34,7 @@ async function bootstrap() {
     process.once('SIGTERM', stop);
     process.once('SIGINT', stop);
     app.enableShutdownHooks(['SIGTERM', 'SIGINT']);
-    app.enableCors();
+
     await app.listen(port, host);
     console.log('Service listening');
   } catch (error) {

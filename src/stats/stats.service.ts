@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service.js';
 import { PUBLICATION_CTES } from '../database/publication.sql.js';
 import { YEAR_CATEGORY_SQL } from '../themes/year-categories.js';
+import { PageArgs } from '../validation/pagination.js';
 import {
   GameCompletionStat,
   GameNominationCompletionStat,
@@ -38,6 +39,7 @@ export class StatsService {
 
   async findMostCompletedGames(
     nominationType?: string,
+    page: PageArgs = {},
   ): Promise<GameCompletionStat[]> {
     const params: unknown[] = [];
     const whereClause = nominationType ? 'WHERE n.nomination_type = $1' : '';
@@ -55,10 +57,10 @@ export class StatsService {
       INNER JOIN public.completions c ON c.nomination_id = n.id
       ${whereClause}
       GROUP BY g.id
-      ORDER BY completions DESC, title ASC;
+      ORDER BY completions DESC, title ASC, g.id ASC;
     `;
 
-    const result = await this.databaseService.query(sql, params);
+    const result = await this.databaseService.queryPage(sql, params, page);
     return result.rows.map((row) => ({
       title: row.title ?? 'Untitled',
       completions: Number(row.completions ?? 0),
@@ -67,6 +69,7 @@ export class StatsService {
 
   async findNewestCompletions(
     nominationType?: string,
+    page: PageArgs = {},
   ): Promise<GameCompletionStat[]> {
     const params: unknown[] = [];
     const whereClause = nominationType ? 'WHERE n.nomination_type = $1' : '';
@@ -85,17 +88,19 @@ export class StatsService {
       INNER JOIN published_themes t ON n.theme_id = t.id
       ${whereClause}
       GROUP BY n.id, g.id, t.creation_date
-      ORDER BY t.creation_date DESC, title ASC;
+      ORDER BY t.creation_date DESC, title ASC, n.id ASC;
     `;
 
-    const result = await this.databaseService.query(sql, params);
+    const result = await this.databaseService.queryPage(sql, params, page);
     return result.rows.map((row) => ({
       title: row.title ?? 'Untitled',
       completions: Number(row.completions ?? 0),
     }));
   }
 
-  async findTotalNomsBeforeWinByGame(): Promise<GameNominationCountStat[]> {
+  async findTotalNomsBeforeWinByGame(
+    page: PageArgs = {},
+  ): Promise<GameNominationCountStat[]> {
     const sql = `
       WITH ${PUBLICATION_CTES}
       SELECT
@@ -109,10 +114,10 @@ export class StatsService {
         WHERE winner = true AND nomination_type = 'gotm' AND game_id IS NOT NULL
       )
       GROUP BY g.id
-      ORDER BY total DESC, title ASC;
+      ORDER BY total DESC, title ASC, g.id ASC;
     `;
 
-    const result = await this.databaseService.query(sql);
+    const result = await this.databaseService.queryPage(sql, [], page);
     return result.rows.map((row) => ({
       title: row.title ?? 'Untitled',
       total: Number(row.total ?? 0),
@@ -139,7 +144,9 @@ export class StatsService {
     return Number(result.rows[0]?.average ?? 0);
   }
 
-  async findTopNominationWinsByUser(): Promise<UserWinStat[]> {
+  async findTopNominationWinsByUser(
+    page: PageArgs = {},
+  ): Promise<UserWinStat[]> {
     const sql = `
       WITH ${PUBLICATION_CTES}
       SELECT
@@ -151,10 +158,10 @@ export class StatsService {
         AND n.winner = true
         AND n.user_id > 1
       GROUP BY u.id, u.name
-      ORDER BY wins DESC, u.name ASC;
+      ORDER BY wins DESC, u.name ASC, u.id ASC;
     `;
 
-    const result = await this.databaseService.query(sql);
+    const result = await this.databaseService.queryPage(sql, [], page);
     return result.rows.map((row) => ({
       name: row.name,
       wins: Number(row.wins ?? 0),
@@ -163,6 +170,7 @@ export class StatsService {
 
   async findMostNominatedGames(
     losersOnly = false,
+    page: PageArgs = {},
   ): Promise<GameNominationCountStat[]> {
     const loserFilter = losersOnly
       ? `AND n.game_id NOT IN (
@@ -182,10 +190,10 @@ export class StatsService {
       WHERE n.nomination_type = 'gotm'
         ${loserFilter}
       GROUP BY g.id
-      ORDER BY total DESC, title ASC;
+      ORDER BY total DESC, title ASC, g.id ASC;
     `;
 
-    const result = await this.databaseService.query(sql);
+    const result = await this.databaseService.queryPage(sql, [], page);
     return result.rows.map((row) => ({
       title: row.title ?? 'Untitled',
       total: Number(row.total ?? 0),
@@ -194,6 +202,7 @@ export class StatsService {
 
   async findTimeToBeatByMonth(
     mode: 'avg' | 'total' | 'longest' | 'shortest',
+    page: PageArgs = {},
   ): Promise<ThemeTimeToBeatStat[]> {
     const agg =
       mode === 'avg'
@@ -214,10 +223,10 @@ export class StatsService {
       WHERE n.winner = true
         AND n.nomination_type = 'gotm'
       GROUP BY t.id, t.creation_date, t.title
-      ORDER BY ${orderBy};
+      ORDER BY ${orderBy}, t.id ASC;
     `;
 
-    const result = await this.databaseService.query(sql);
+    const result = await this.databaseService.queryPage(sql, [], page);
     return result.rows.map((row) => ({
       theme: row.theme,
       value:
@@ -227,7 +236,9 @@ export class StatsService {
     }));
   }
 
-  async findMostNominatedGamesByUser(): Promise<UserNominationCountStat[]> {
+  async findMostNominatedGamesByUser(
+    page: PageArgs = {},
+  ): Promise<UserNominationCountStat[]> {
     const sql = `
       WITH ${PUBLICATION_CTES}
       SELECT
@@ -242,17 +253,19 @@ export class StatsService {
       )
       AND n.user_id > 1
       GROUP BY u.id, u.name
-      ORDER BY nominations DESC, u.name ASC;
+      ORDER BY nominations DESC, u.name ASC, u.id ASC;
     `;
 
-    const result = await this.databaseService.query(sql);
+    const result = await this.databaseService.queryPage(sql, [], page);
     return result.rows.map((row) => ({
       name: row.name,
       nominations: Number(row.nominations ?? 0),
     }));
   }
 
-  async findCompletionsCountByGame(): Promise<GameNominationCompletionStat[]> {
+  async findCompletionsCountByGame(
+    page: PageArgs = {},
+  ): Promise<GameNominationCompletionStat[]> {
     const sql = `
       WITH ${PUBLICATION_CTES}
       SELECT
@@ -264,10 +277,10 @@ export class StatsService {
       INNER JOIN published_nominations n ON n.id = c.nomination_id
       INNER JOIN public.games g ON n.game_id = g.id
       GROUP BY n.id, g.id, n.theme_id, n.nomination_type
-      ORDER BY n.theme_id DESC NULLS LAST, completions DESC;
+      ORDER BY n.theme_id DESC NULLS LAST, completions DESC, n.id ASC;
     `;
 
-    const result = await this.databaseService.query(sql);
+    const result = await this.databaseService.queryPage(sql, [], page);
     return result.rows.map((row) => ({
       title: row.title ?? 'Untitled',
       completions: Number(row.completions ?? 0),
@@ -276,9 +289,9 @@ export class StatsService {
     }));
   }
 
-  async findNominationSuccessPercentByUser(): Promise<
-    UserNominationSuccessStat[]
-  > {
+  async findNominationSuccessPercentByUser(
+    page: PageArgs = {},
+  ): Promise<UserNominationSuccessStat[]> {
     const sql = `
       WITH ${PUBLICATION_CTES}, aggregated AS (
         SELECT
@@ -302,10 +315,10 @@ export class StatsService {
         RANK() OVER (ORDER BY earned_points DESC)::int AS rank,
         *
       FROM aggregated
-      ORDER BY earned_points DESC, name ASC;
+      ORDER BY earned_points DESC, name ASC, id ASC;
     `;
 
-    const result = await this.databaseService.query(sql);
+    const result = await this.databaseService.queryPage(sql, [], page);
     return result.rows.map((row) => ({
       rank: Number(row.rank),
       id: Number(row.id),
@@ -317,9 +330,9 @@ export class StatsService {
     }));
   }
 
-  async findNominationCountByThemeByCategory(): Promise<
-    ThemeCategoryCountStat[]
-  > {
+  async findNominationCountByThemeByCategory(
+    page: PageArgs = {},
+  ): Promise<ThemeCategoryCountStat[]> {
     const sql = `
       WITH ${PUBLICATION_CTES}
       SELECT
@@ -332,10 +345,10 @@ export class StatsService {
       INNER JOIN public.games g ON n.game_id = g.id
       WHERE t.nomination_type = 'gotm'
       GROUP BY t.id, t.title, t.creation_date, category
-      ORDER BY t.creation_date DESC, category ASC;
+      ORDER BY t.creation_date DESC, category ASC, t.id ASC;
     `;
 
-    const result = await this.databaseService.query(sql);
+    const result = await this.databaseService.queryPage(sql, [], page);
     return result.rows.map((row) => ({
       themeId: Number(row.theme_id),
       title: row.title,

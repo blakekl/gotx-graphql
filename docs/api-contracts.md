@@ -57,7 +57,19 @@ Rails owns the canonical schema in `gotx_bot/db/schema.rb`, version
 it retains queried types but omits Rails timestamps, defaults, indexes and
 unqueried tables. It does not prove full schema/migration compatibility.
 
-## External identifier contract
+## Request and result bounds
+
+[API guardrails](api-guardrails.md) documents all validated settings, the complete
+list-root pagination contract and its offset-ceiling failure, safe error shapes,
+rate/proxy limitations and measured consumer operation costs. `npm run
+test:guardrails` runs the focused pagination/HTTP/adversarial suites; ordinary
+`npm run test:e2e` includes them too. Small mapper/config/consumer tests run in
+`npm test`. Explicit test/local tools are enabled only inside the synthetic helper;
+the production policy remains closed. Annual categoryTitles stays complete with
+no nested paging arguments. Live chunked-body/concurrent-request checks own and
+close their ephemeral loopback listeners in finally.
+
+## External identifier representation
 
 `screenscraperId`, `igdbId` and `winnerScreenscraperId` now use built-in GraphQL
 `ID`: JSON values are exact decimal strings or null, not numbers. Database bigint

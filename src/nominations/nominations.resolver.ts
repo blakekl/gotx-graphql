@@ -6,6 +6,7 @@ import {
 import { Nomination } from './dto/nomination.model.js';
 import { NominationDetail } from './dto/nomination-detail.model.js';
 import { NominationsService } from './nominations.service.js';
+import { PageArgs } from '../validation/pagination.js';
 
 @Resolver(() => Nomination)
 export class NominationsResolver {
@@ -13,6 +14,7 @@ export class NominationsResolver {
 
   @Query(() => [Nomination], { name: 'nominations' })
   async getNominations(
+    @Args() page: PageArgs,
     @Args(
       'nominationType',
       { type: () => String, nullable: true },
@@ -20,25 +22,27 @@ export class NominationsResolver {
     )
     nominationType?: string,
   ): Promise<Nomination[]> {
-    return this.nominationsService.findAll(nominationType);
+    return this.nominationsService.findAll(nominationType, page);
   }
 
   @Query(() => [NominationDetail], { name: 'nominationData' })
-  async getNominationData(): Promise<NominationDetail[]> {
-    return this.nominationsService.findNominationData();
+  async getNominationData(@Args() page: PageArgs): Promise<NominationDetail[]> {
+    return this.nominationsService.findNominationData(page);
   }
 
   @Query(() => [NominationDetail], { name: 'nominationDataByGameId' })
   async getNominationDataByGameId(
+    @Args() page: PageArgs,
     @Args('gameId', { type: () => Int }, PositiveIntPipe) gameId: number,
   ): Promise<NominationDetail[]> {
-    return this.nominationsService.findNominationDataByGameId(gameId);
+    return this.nominationsService.findNominationDataByGameId(gameId, page);
   }
 
   @Query(() => [NominationDetail], { name: 'nominationDataByUserId' })
   async getNominationDataByUserId(
+    @Args() page: PageArgs,
     @Args('userId', { type: () => Int }, PositiveIntPipe) userId: number,
   ): Promise<NominationDetail[]> {
-    return this.nominationsService.findNominationDataByUserId(userId);
+    return this.nominationsService.findNominationDataByUserId(userId, page);
   }
 }
