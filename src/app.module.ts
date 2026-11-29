@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import { GraphQLModule } from '@nestjs/graphql';
 import { ApolloDriver, ApolloDriverConfig } from '@nestjs/apollo';
 import { join } from 'path';
@@ -12,6 +12,12 @@ import { CompletionsModule } from './completions/completions.module.js';
 import { ThemesModule } from './themes/themes.module.js';
 import { StatsModule } from './stats/stats.module.js';
 import { HealthController } from './health.controller.js';
+import { apiConfiguration } from './validation/api-configuration.js';
+import { publicError } from './validation/public-errors.js';
+import {
+  queryBoundsPlugin,
+  queryBoundsRule,
+} from './validation/query-bounds.js';
 
 @Module({
   imports: [
@@ -21,11 +27,26 @@ import { HealthController } from './health.controller.js';
       ignoreEnvFile: process.env.NODE_ENV === 'test',
       envFilePath: process.env.NODE_ENV === 'local' ? '.env.local' : '.env',
     }),
-    GraphQLModule.forRoot<ApolloDriverConfig>({
+    GraphQLModule.forRootAsync<ApolloDriverConfig>({
       driver: ApolloDriver,
-      autoSchemaFile: join(process.cwd(), 'src/schema.gql'),
-      sortSchema: true,
-      graphiql: true,
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => {
+        const settings = apiConfiguration(config);
+        return {
+          autoSchemaFile: join(process.cwd(), 'src/schema.gql'),
+          sortSchema: true,
+          graphiql: settings.developmentTools,
+          introspection: settings.developmentTools,
+          includeStacktraceInErrorResponses: false,
+          formatError: publicError,
+          allowBatchedHttpRequests: false,
+          persistedQueries: false,
+          parseOptions: { maxTokens: 4096 },
+          maxRecursiveSelections: 4096,
+          plugins: [queryBoundsPlugin(settings)],
+          validationRules: [queryBoundsRule(settings)],
+        };
+      },
     }),
     DatabaseModule,
     GamesModule,

@@ -55,6 +55,11 @@ Once running, the GraphQL endpoint is available at:
 http://localhost:4000/graphql
 ```
 
+List queries return pages, not complete datasets: default limit 100, max 500,
+offset max 100000. Drain all pages before random selection or chart/history use.
+See [API guardrails](docs/api-guardrails.md) for traversal, CORS, safe errors,
+request budgets, rate admission and explicit local developer-tool configuration.
+
 ## Example Queries
 
 ### Single Game & User Lookup
@@ -132,7 +137,7 @@ Use Node 22.18+ for the executable typed-operation examples. See [API contracts]
 
 - Code-first GraphQL generates `src/schema.gql` automatically when the application starts.
 - Adding `description` options to `@ObjectType`, `@Field`, `@Query`, and `@Args` decorators surfaces documentation directly inside GraphQL explorers and **Apollo Sandbox**.
-- When using **Apollo Sandbox** from a browser against a remote or Tailnet host, ensure CORS is enabled on the NestJS server so cross-origin requests succeed.
+- GraphiQL/introspection require explicit local/test tools opt-in; production keeps them disabled. Cross-origin clients require an exact configured origin, never wildcard CORS.
 
 ## Database & Data Notes
 

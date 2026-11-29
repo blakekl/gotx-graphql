@@ -3,6 +3,7 @@ import { DatabaseService } from '../database/database.service.js';
 import { PUBLICATION_CTES } from '../database/publication.sql.js';
 import { Nomination } from './dto/nomination.model.js';
 import { NominationDetail } from './dto/nomination-detail.model.js';
+import { PageArgs } from '../validation/pagination.js';
 
 interface NominationRow {
   id: number | string;
@@ -36,7 +37,10 @@ const toOptionalInt = (val: number | string | null): number | undefined => {
 export class NominationsService {
   constructor(private readonly databaseService: DatabaseService) {}
 
-  async findAll(nominationType?: string): Promise<Nomination[]> {
+  async findAll(
+    nominationType?: string,
+    page: PageArgs = {},
+  ): Promise<Nomination[]> {
     const hasType = Boolean(nominationType);
     const sql = hasType
       ? `
@@ -53,9 +57,11 @@ export class NominationsService {
           ORDER BY id ASC;
         `;
 
-    const result = hasType
-      ? await this.databaseService.query(sql, [nominationType])
-      : await this.databaseService.query(sql);
+    const result = await this.databaseService.queryPage(
+      sql,
+      hasType ? [nominationType] : [],
+      page,
+    );
 
     return (result.rows as NominationRow[]).map((row) => ({
       id: Number(row.id),
@@ -71,6 +77,7 @@ export class NominationsService {
   private async queryNominationDetails(
     whereClause = '',
     params: unknown[] = [],
+    page: PageArgs = {},
   ): Promise<NominationDetail[]> {
     const sql = `
       WITH ${PUBLICATION_CTES}
@@ -99,7 +106,7 @@ export class NominationsService {
       ORDER BY t.creation_date DESC NULLS LAST, n.id DESC;
     `;
 
-    const result = await this.databaseService.query(sql, params);
+    const result = await this.databaseService.queryPage(sql, params, page);
 
     return (result.rows as NominationDetailRow[]).map((row) => ({
       title: row.title ?? undefined,
@@ -114,19 +121,21 @@ export class NominationsService {
     }));
   }
 
-  async findNominationData(): Promise<NominationDetail[]> {
-    return this.queryNominationDetails();
+  async findNominationData(page: PageArgs = {}): Promise<NominationDetail[]> {
+    return this.queryNominationDetails('', [], page);
   }
 
   async findNominationDataByGameId(
     gameId: number,
+    page: PageArgs = {},
   ): Promise<NominationDetail[]> {
-    return this.queryNominationDetails('WHERE n.game_id = $1', [gameId]);
+    return this.queryNominationDetails('WHERE n.game_id = $1', [gameId], page);
   }
 
   async findNominationDataByUserId(
     userId: number,
+    page: PageArgs = {},
   ): Promise<NominationDetail[]> {
-    return this.queryNominationDetails('WHERE n.user_id = $1', [userId]);
+    return this.queryNominationDetails('WHERE n.user_id = $1', [userId], page);
   }
 }

@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service.js';
 import { PUBLICATION_CTES } from '../database/publication.sql.js';
 import { Completion } from './dto/completion.model.js';
+import { PageArgs } from '../validation/pagination.js';
 
 interface CompletionRow {
   id: number | string;
@@ -27,7 +28,10 @@ const toOptionalInt = (val: number | string | null): number | undefined => {
 export class CompletionsService {
   constructor(private readonly databaseService: DatabaseService) {}
 
-  async findByUserId(userId: number): Promise<Completion[]> {
+  async findByUserId(
+    userId: number,
+    page: PageArgs = {},
+  ): Promise<Completion[]> {
     const sql = `
       WITH ${PUBLICATION_CTES}
       SELECT
@@ -54,10 +58,10 @@ export class CompletionsService {
       INNER JOIN published_nominations n ON n.id = c.nomination_id
       INNER JOIN public.games g ON g.id = n.game_id
       WHERE c.user_id = $1
-      ORDER BY c.completed_at DESC;
+      ORDER BY c.completed_at DESC, c.id ASC;
     `;
 
-    const result = await this.databaseService.query(sql, [userId]);
+    const result = await this.databaseService.queryPage(sql, [userId], page);
 
     return (result.rows as CompletionRow[]).map((row) => ({
       id: Number(row.id),

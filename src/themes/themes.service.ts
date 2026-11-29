@@ -11,6 +11,7 @@ import { ThemeWithStatus } from './dto/theme-status.model.js';
 import { ThemeWinner } from './dto/theme-winner.model.js';
 import { ThemeYearCategory } from './dto/theme-year-category.model.js';
 import { YEAR_CATEGORY_SQL, yearCategories } from './year-categories.js';
+import { PageArgs } from '../validation/pagination.js';
 
 const toOptionalInt = (
   val: number | string | null | undefined,
@@ -32,7 +33,7 @@ export class ThemesService {
     return result.rows.length ? yearCategories(themeId) : [];
   }
 
-  async findThemesWithStatus(): Promise<ThemeWithStatus[]> {
+  async findThemesWithStatus(page: PageArgs = {}): Promise<ThemeWithStatus[]> {
     const sql = `
       WITH ${PUBLICATION_CTES}
       SELECT
@@ -47,10 +48,10 @@ export class ThemesService {
       FROM published_themes t
       LEFT JOIN published_nominations n ON t.id = n.theme_id
       GROUP BY t.id, t.title, t.nomination_type, t.creation_date, t.description
-      ORDER BY t.creation_date DESC, t.nomination_type;
+      ORDER BY t.creation_date DESC, t.nomination_type, t.id ASC;
     `;
 
-    const result = await this.databaseService.query(sql);
+    const result = await this.databaseService.queryPage(sql, [], page);
 
     return result.rows.map((row) => ({
       id: Number(row.id),
@@ -64,7 +65,7 @@ export class ThemesService {
     }));
   }
 
-  async findCurrentWinners(): Promise<CurrentWinner[]> {
+  async findCurrentWinners(page: PageArgs = {}): Promise<CurrentWinner[]> {
     const sql = `
       WITH ${PUBLICATION_CTES}
       SELECT
@@ -96,10 +97,10 @@ export class ThemesService {
           ORDER BY t2.creation_date DESC, t2.id DESC
           LIMIT 1
         )
-      ORDER BY t.creation_date DESC, n.nomination_type;
+      ORDER BY t.creation_date DESC, n.nomination_type, n.id ASC;
     `;
 
-    const result = await this.databaseService.query(sql);
+    const result = await this.databaseService.queryPage(sql, [], page);
 
     return result.rows.map((row) => ({
       nominationType: row.nomination_type,
@@ -123,6 +124,7 @@ export class ThemesService {
 
   async findThemeDetailWithCategories(
     themeId: number,
+    page: PageArgs = {},
   ): Promise<ThemeDetailEntry[]> {
     const sql = `
       WITH ${PUBLICATION_CTES}
@@ -155,10 +157,10 @@ export class ThemesService {
       INNER JOIN public.games g ON n.game_id = g.id
       LEFT JOIN public.users u ON n.user_id = u.id
       WHERE t.id = $1
-      ORDER BY n.winner DESC, g.year ASC;
+      ORDER BY n.winner DESC, g.year ASC, n.id ASC;
     `;
 
-    const result = await this.databaseService.query(sql, [themeId]);
+    const result = await this.databaseService.queryPage(sql, [themeId], page);
 
     return result.rows.map((row) => ({
       id: Number(row.id),
@@ -187,7 +189,10 @@ export class ThemesService {
     }));
   }
 
-  async findThemeWinners(themeId: number): Promise<ThemeWinner[]> {
+  async findThemeWinners(
+    themeId: number,
+    page: PageArgs = {},
+  ): Promise<ThemeWinner[]> {
     const sql = `
       WITH ${PUBLICATION_CTES}
       SELECT
@@ -209,10 +214,10 @@ export class ThemesService {
       LEFT JOIN public.users u ON n.user_id = u.id
       WHERE n.theme_id = $1
         AND n.winner = true
-      ORDER BY year_category, g.year ASC;
+      ORDER BY year_category, g.year ASC, n.id ASC;
     `;
 
-    const result = await this.databaseService.query(sql, [themeId]);
+    const result = await this.databaseService.queryPage(sql, [themeId], page);
 
     return result.rows.map((row) => ({
       title: row.title ?? 'Untitled',
@@ -230,7 +235,9 @@ export class ThemesService {
     }));
   }
 
-  async findGotyThemesByYear(): Promise<GotyThemeYearSummary[]> {
+  async findGotyThemesByYear(
+    page: PageArgs = {},
+  ): Promise<GotyThemeYearSummary[]> {
     const sql = `
       WITH ${PUBLICATION_CTES}
       SELECT
@@ -238,7 +245,7 @@ export class ThemesService {
         EXTRACT(YEAR FROM t.creation_date)::int AS year,
         COUNT(DISTINCT t.id)::int AS theme_count,
         COUNT(CASE WHEN n.winner = true THEN 1 END)::int AS total_winners,
-        ARRAY_REMOVE(ARRAY_AGG(DISTINCT t.title), NULL) AS category_titles
+        ARRAY_AGG(DISTINCT t.title ORDER BY t.title) FILTER (WHERE t.title IS NOT NULL) AS category_titles
       FROM published_themes t
       LEFT JOIN published_nominations n ON t.id = n.theme_id
       WHERE t.nomination_type = 'goty'
@@ -246,7 +253,7 @@ export class ThemesService {
       ORDER BY t.creation_date DESC;
     `;
 
-    const result = await this.databaseService.query(sql);
+    const result = await this.databaseService.queryPage(sql, [], page);
 
     return result.rows.map((row) => ({
       creationDate: row.creation_date,
@@ -259,6 +266,7 @@ export class ThemesService {
 
   async findGotyThemesForYear(
     creationDate: string,
+    page: PageArgs = {},
   ): Promise<GotyThemeDetail[]> {
     const sql = `
       WITH ${PUBLICATION_CTES}
@@ -278,10 +286,14 @@ export class ThemesService {
       WHERE t.nomination_type = 'goty'
         AND t.creation_date = $1::date
       GROUP BY t.id, t.title, t.description, t.creation_date, g.id, g.screenscraper_id
-      ORDER BY t.title;
+      ORDER BY t.title, t.id ASC, g.id ASC NULLS LAST;
     `;
 
-    const result = await this.databaseService.query(sql, [creationDate]);
+    const result = await this.databaseService.queryPage(
+      sql,
+      [creationDate],
+      page,
+    );
 
     return result.rows.map((row) => ({
       id: Number(row.id),
