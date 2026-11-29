@@ -1,4 +1,5 @@
 import { Args, Int, Query, Resolver } from '@nestjs/graphql';
+import { PageArgs } from '../validation/pagination.js';
 import {
   CalendarDatePipe,
   PositiveIntPipe,
@@ -14,7 +15,7 @@ import { ThemeWinner } from './dto/theme-winner.model.js';
 import { ThemesService } from './themes.service.js';
 import { ThemeYearCategory } from './dto/theme-year-category.model.js';
 
-@Resolver()
+@Resolver(() => GotyThemeYearSummary)
 export class ThemesResolver {
   constructor(private readonly themesService: ThemesService) {}
 
@@ -26,39 +27,46 @@ export class ThemesResolver {
   }
 
   @Query(() => [ThemeWithStatus], { name: 'themesWithStatus' })
-  async getThemesWithStatus(): Promise<ThemeWithStatus[]> {
-    return this.themesService.findThemesWithStatus();
+  async getThemesWithStatus(
+    @Args() page: PageArgs,
+  ): Promise<ThemeWithStatus[]> {
+    return this.themesService.findThemesWithStatus(page);
   }
 
   @Query(() => [CurrentWinner], { name: 'currentWinners' })
-  async getCurrentWinners(): Promise<CurrentWinner[]> {
-    return this.themesService.findCurrentWinners();
+  async getCurrentWinners(@Args() page: PageArgs): Promise<CurrentWinner[]> {
+    return this.themesService.findCurrentWinners(page);
   }
 
   @Query(() => [ThemeDetailEntry], { name: 'themeDetailWithCategories' })
   async getThemeDetailWithCategories(
+    @Args() page: PageArgs,
     @Args('themeId', { type: () => Int }, PositiveIntPipe) themeId: number,
   ): Promise<ThemeDetailEntry[]> {
-    return this.themesService.findThemeDetailWithCategories(themeId);
+    return this.themesService.findThemeDetailWithCategories(themeId, page);
   }
 
   @Query(() => [ThemeWinner], { name: 'themeWinners' })
   async getThemeWinners(
+    @Args() page: PageArgs,
     @Args('themeId', { type: () => Int }, PositiveIntPipe) themeId: number,
   ): Promise<ThemeWinner[]> {
-    return this.themesService.findThemeWinners(themeId);
+    return this.themesService.findThemeWinners(themeId, page);
   }
 
   @Query(() => [GotyThemeYearSummary], { name: 'gotyThemesByYear' })
-  async getGotyThemesByYear(): Promise<GotyThemeYearSummary[]> {
-    return this.themesService.findGotyThemesByYear();
+  async getGotyThemesByYear(
+    @Args() page: PageArgs,
+  ): Promise<GotyThemeYearSummary[]> {
+    return this.themesService.findGotyThemesByYear(page);
   }
 
   @Query(() => [GotyThemeDetail], { name: 'gotyThemesForYear' })
   async getGotyThemesForYear(
+    @Args() page: PageArgs,
     @Args('creationDate', { type: () => String }, CalendarDatePipe)
     creationDate: string,
   ): Promise<GotyThemeDetail[]> {
-    return this.themesService.findGotyThemesForYear(creationDate);
+    return this.themesService.findGotyThemesForYear(creationDate, page);
   }
 }

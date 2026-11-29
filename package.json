@@ -15,6 +15,7 @@
     "start:prod": "NODE_ENV=production node dist/main.js",
     "lint": "oxlint --type-aware src/ test/",
     "test": "vitest run",
+    "test:guardrails": "npm run build && node --test --test-concurrency=1 test/guardrails.mjs test/http-guardrails.mjs test/adversarial-guardrails.mjs",
     "test:watch": "vitest",
     "test:cov": "vitest run --coverage",
     "test:debug": "vitest --inspect-brk --no-file-parallelism",

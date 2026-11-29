@@ -115,10 +115,7 @@ const roots = {
       },
     ],
   ],
-  healthCheck: [
-    'healthCheck',
-    /^ok$/,
-  ],
+  healthCheck: ['healthCheck', /^ok$/],
   longestMonthsByAvgTimeToBeat: [
     'longestMonthsByAvgTimeToBeat { theme value }',
     [{ theme: '2026-01-01 - Monthly theme', value: 20 }],
@@ -320,7 +317,9 @@ function assertClosed(ctx) {
 
 await describe('Fastify/PostgreSQL public API', { concurrency: false }, () => {
   before(async () => {
-    context = await startTestContext();
+    context = await startTestContext({
+      configuration: { API_RATE_LIMIT: '10000' },
+    });
   });
   // TRUNCATE commits on the fixture pool before every scenario. The independent
   // application pool sees the same clean DB; connection-local rollback is not used.
@@ -438,9 +437,10 @@ await describe('Fastify/PostgreSQL public API', { concurrency: false }, () => {
           return;
         }
         assert.equal(result.errors.length, 1);
-        assert.deepEqual(result.errors[0].path, [name]);
-        assert.equal(result.errors[0].extensions.code, 'INTERNAL_SERVER_ERROR');
-        assert.match(result.errors[0].message, /division by zero/);
+        assert.deepEqual(result.errors[0], {
+          message: 'Internal server error.',
+          extensions: { code: 'INTERNAL_SERVER_ERROR' },
+        });
         assert.deepEqual(
           result.data,
           ['game', 'user'].includes(name) ? { [name]: null } : null,

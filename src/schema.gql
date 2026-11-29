@@ -114,34 +114,34 @@ type NominationDetail {
 
 type Query {
   avgNominationsBeforeWin: Float!
-  avgTimeToBeatByMonth: [ThemeTimeToBeatStat!]!
-  completionsByUserId(userId: Int!): [Completion!]!
-  completionsCountByGame: [GameNominationCompletionStat!]!
-  currentWinners: [CurrentWinner!]!
+  avgTimeToBeatByMonth(limit: Int = 100, offset: Int = 0): [ThemeTimeToBeatStat!]!
+  completionsByUserId(limit: Int = 100, offset: Int = 0, userId: Int!): [Completion!]!
+  completionsCountByGame(limit: Int = 100, offset: Int = 0): [GameNominationCompletionStat!]!
+  currentWinners(limit: Int = 100, offset: Int = 0): [CurrentWinner!]!
   game(id: Int!): Game
-  gamesByNomination(nominationType: String!, winner: Boolean): [Game!]!
-  gotyThemesByYear: [GotyThemeYearSummary!]!
-  gotyThemesForYear(creationDate: String!): [GotyThemeDetail!]!
+  gamesByNomination(limit: Int = 100, nominationType: String!, offset: Int = 0, winner: Boolean): [Game!]!
+  gotyThemesByYear(limit: Int = 100, offset: Int = 0): [GotyThemeYearSummary!]!
+  gotyThemesForYear(creationDate: String!, limit: Int = 100, offset: Int = 0): [GotyThemeDetail!]!
   healthCheck: String!
-  longestMonthsByAvgTimeToBeat: [ThemeTimeToBeatStat!]!
-  mostCompletedGames(nominationType: String): [GameCompletionStat!]!
-  mostNominatedGames(losersOnly: Boolean = false): [GameNominationCountStat!]!
-  mostNominatedGamesByUser: [UserNominationCountStat!]!
-  newestCompletions(nominationType: String): [GameCompletionStat!]!
-  nominationCountByThemeByCategory: [ThemeCategoryCountStat!]!
-  nominationData: [NominationDetail!]!
-  nominationDataByGameId(gameId: Int!): [NominationDetail!]!
-  nominationDataByUserId(userId: Int!): [NominationDetail!]!
-  nominationSuccessPercentByUser: [UserNominationSuccessStat!]!
-  nominations(nominationType: String): [Nomination!]!
-  shortestMonthsByAvgTimeToBeat: [ThemeTimeToBeatStat!]!
-  themeDetailWithCategories(themeId: Int!): [ThemeDetailEntry!]!
-  themeWinners(themeId: Int!): [ThemeWinner!]!
+  longestMonthsByAvgTimeToBeat(limit: Int = 100, offset: Int = 0): [ThemeTimeToBeatStat!]!
+  mostCompletedGames(limit: Int = 100, nominationType: String, offset: Int = 0): [GameCompletionStat!]!
+  mostNominatedGames(limit: Int = 100, losersOnly: Boolean = false, offset: Int = 0): [GameNominationCountStat!]!
+  mostNominatedGamesByUser(limit: Int = 100, offset: Int = 0): [UserNominationCountStat!]!
+  newestCompletions(limit: Int = 100, nominationType: String, offset: Int = 0): [GameCompletionStat!]!
+  nominationCountByThemeByCategory(limit: Int = 100, offset: Int = 0): [ThemeCategoryCountStat!]!
+  nominationData(limit: Int = 100, offset: Int = 0): [NominationDetail!]!
+  nominationDataByGameId(gameId: Int!, limit: Int = 100, offset: Int = 0): [NominationDetail!]!
+  nominationDataByUserId(limit: Int = 100, offset: Int = 0, userId: Int!): [NominationDetail!]!
+  nominationSuccessPercentByUser(limit: Int = 100, offset: Int = 0): [UserNominationSuccessStat!]!
+  nominations(limit: Int = 100, nominationType: String, offset: Int = 0): [Nomination!]!
+  shortestMonthsByAvgTimeToBeat(limit: Int = 100, offset: Int = 0): [ThemeTimeToBeatStat!]!
+  themeDetailWithCategories(limit: Int = 100, offset: Int = 0, themeId: Int!): [ThemeDetailEntry!]!
+  themeWinners(limit: Int = 100, offset: Int = 0, themeId: Int!): [ThemeWinner!]!
   themeYearCategories(themeId: Int!): [ThemeYearCategory!]!
-  themesWithStatus: [ThemeWithStatus!]!
-  topNominationWinsByUser: [UserWinStat!]!
-  totalNomsBeforeWinByGame: [GameNominationCountStat!]!
-  totalTimeToBeatByMonth: [ThemeTimeToBeatStat!]!
+  themesWithStatus(limit: Int = 100, offset: Int = 0): [ThemeWithStatus!]!
+  topNominationWinsByUser(limit: Int = 100, offset: Int = 0): [UserWinStat!]!
+  totalNomsBeforeWinByGame(limit: Int = 100, offset: Int = 0): [GameNominationCountStat!]!
+  totalTimeToBeatByMonth(limit: Int = 100, offset: Int = 0): [ThemeTimeToBeatStat!]!
   user(id: Int!): User
 }
 

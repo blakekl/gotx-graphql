@@ -69,6 +69,15 @@ The explicit root inventory must match introspection; it is not a fixed count.
 
 ## Preserved counting and selection
 
+All potentially unbounded list roots above now accept optional limit/offset with
+100/500/100000 default-limit/max-limit/max-offset. They preserve array types and
+primary order but omitted arguments mean one page, not all rows. Unique row/group
+tie-breaks make a stable dataset traversable. Counts/ranks aggregate before paging.
+`themeYearCategories` is fixed (at most four) and has no page arguments.
+Annual summary categoryTitles remains complete, distinct and non-null without
+nested pagination. See [guardrails](api-guardrails.md) for full traversal examples,
+explicit incompleteness failure and remaining concurrent-write/DB-cost limits.
+
 - Game pools use membership, not a join producing duplicate games. Duplicate
   nominations remain separate in nomination rows and counts. `winner:false`
   excludes any game already winning in the **same program**, not merely the

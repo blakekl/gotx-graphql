@@ -5,7 +5,7 @@ import { setTimeout } from 'node:timers/promises';
 import { Pool } from 'pg';
 import { Test } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
-import { FastifyAdapter } from '@nestjs/platform-fastify';
+import { createApiAdapter } from '../dist/api-adapter.js';
 import { DatabaseService } from '../dist/database/database.service.js';
 
 const image =
@@ -120,6 +120,8 @@ export async function startTestContext({
     process.env.NODE_ENV = 'test';
     const { AppModule } = await import('../dist/app.module.js');
     const values = {
+      NODE_ENV: 'test',
+      API_DEVELOPMENT_TOOLS: 'true',
       DB_HOST: config.host,
       DB_PORT: String(port),
       DB_USER: 'api_reader',
@@ -136,7 +138,10 @@ export async function startTestContext({
       .overrideProvider(ConfigService)
       .useValue(new ConfigService(values))
       .compile();
-    app = module.createNestApplication(new FastifyAdapter(), { logger: false });
+    app = module.createNestApplication(
+      createApiAdapter(new ConfigService(values)),
+      { logger: false },
+    );
     await app.init();
     const fastify = app.getHttpAdapter().getInstance();
     await fastify.ready();

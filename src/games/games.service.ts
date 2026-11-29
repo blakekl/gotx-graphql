@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service.js';
 import { PUBLICATION_CTES } from '../database/publication.sql.js';
 import { Game } from './dto/game.model.js';
+import { PageArgs } from '../validation/pagination.js';
 
 interface GameRow {
   id: number | string;
@@ -71,6 +72,7 @@ export class GamesService {
   async findByNomination(
     nominationType: string,
     winner?: boolean,
+    page: PageArgs = {},
   ): Promise<Game[]> {
     let filterClause = '';
 
@@ -119,10 +121,14 @@ export class GamesService {
         ) AS title
       FROM public.games
       ${filterClause}
-      ORDER BY title ASC;
+      ORDER BY title ASC, id ASC;
     `;
 
-    const result = await this.databaseService.query(sql, [nominationType]);
+    const result = await this.databaseService.queryPage(
+      sql,
+      [nominationType],
+      page,
+    );
     return (result.rows as GameRow[]).map((row) => this.mapRowToGame(row));
   }
 }
