@@ -7,11 +7,13 @@ import { Test } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
 import { createApiAdapter } from '../dist/api-adapter.js';
 import { DatabaseService } from '../dist/database/database.service.js';
+import { createFixtureClose } from './synthetic-postgres-cleanup.mjs';
 
 const image =
   'postgres@sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea';
-const docker = (...args) =>
-  execFileSync('docker', args, { encoding: 'utf8', timeout: 15000 }).trim();
+const dockerWithTimeout = (timeout, ...args) =>
+  execFileSync('docker', args, { encoding: 'utf8', timeout }).trim();
+const docker = (...args) => dockerWithTimeout(15000, ...args);
 
 // The Rails owner is ../gotx_bot/db/schema.rb (version 2026_07_19_053030).
 // No executable schema/migrations exist in this API repository. This centralized
@@ -42,21 +44,18 @@ export async function startTestContext({
   let module;
   let app;
   let applicationPool;
-  let closed = false;
-  const close = async () => {
-    if (closed) return;
-    try {
+  const close = createFixtureClose({
+    closeApplication: async () => {
       if (app) await app.close();
       else if (module) await module.close();
-    } finally {
-      try {
-        if (pool) await pool.end();
-      } finally {
-        if (containerId) docker('stop', containerId);
-        closed = true;
-      }
-    }
-  };
+    },
+    endPool: async () => {
+      if (pool) await pool.end();
+    },
+    getContainerId: () => containerId,
+    stopContainer: (id) => docker('stop', id),
+    remainingContainer,
+  });
   try {
     containerId = docker(
       'run',
@@ -175,8 +174,9 @@ export async function startTestContext({
   }
 }
 
-export function remainingContainer(containerId) {
-  return docker(
+export function remainingContainer(containerId, timeout = 15000) {
+  return dockerWithTimeout(
+    timeout,
     'ps',
     '-a',
     '--filter',

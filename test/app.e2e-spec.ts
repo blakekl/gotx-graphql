@@ -10,6 +10,7 @@ it('runs the focused compiled Fastify/PostgreSQL contracts', () => {
     [
       '--test',
       '--test-concurrency=1',
+      'test/synthetic-postgres-cleanup.test.mjs',
       'test/api-contract.mjs',
       'test/guardrails.mjs',
       'test/http-guardrails.mjs',
