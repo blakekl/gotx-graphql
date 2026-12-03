@@ -17,7 +17,7 @@ This service exposes read-only GraphQL queries for browsing games, users, nomina
 
 ## Prerequisites
 
-- **Node.js** (v22+)
+- **Node.js 24** (`>=24.15.0 <25`; `.nvmrc` pins 24.21.0)
 - **PostgreSQL 16** with the `public` schema populated (`games`, `users`, `nominations`, `completions`, `themes`)
 - **npm** (or your preferred Node package manager)
 
@@ -36,8 +36,8 @@ production provisioning remain separate deployment gates.
 ## Installation & Running
 
 ```bash
-# Install dependencies
-npm install
+# Install the locked dependencies (use the Node version in .nvmrc)
+npm ci
 
 # Run in development mode (watch mode + auto schema generation)
 npm run start:dev
@@ -126,16 +126,24 @@ query ClubStats {
 
 ## Testing without production data
 
-Run `npm test`, `npm run lint`, `npm run test:e2e` and `npm run build`
+Run `npm test`, `npm run lint`, `npm run typecheck`, `npm run test:e2e` and `npm run build`
 sequentially. Fastify e2e tests create only an isolated, disposable synthetic
 PostgreSQL container; no `.env`, restored dump or running API is required.
 Docker and the pinned installed PostgreSQL image are prerequisites, and local
 tests never pull images. Each invocation owns a unique container.
-Use Node 22.18+ for the executable typed-operation examples. See [API contracts](docs/api-contracts.md) for setup, isolation and the external-ID contract, and [query parity](docs/query-parity.md) for all frontend export mappings, historical categories and safe argument/date contracts.
+Use the supported Node 24 runtime for the executable typed-operation examples. See [API contracts](docs/api-contracts.md) for setup, isolation and the external-ID contract, and [query parity](docs/query-parity.md) for all frontend export mappings, historical categories and safe argument/date contracts.
+
+`npm run test:package` additionally performs a fresh lockfile-based container build,
+inspects production dependency exclusion and exercises the read-only non-root
+artifact, readiness, representative GraphQL data, restart and standalone Compose
+rollback with synthetic data only. It requires Docker Compose and the cached
+pinned Node image as well as PostgreSQL. It never pulls images locally.
+See [production packaging and administrator handoff](docs/production-packaging.md)
+for prerequisites, exact commands, architecture limits and deployment gates.
 
 ## Schema & Explorer Notes
 
-- Code-first GraphQL generates `src/schema.gql` automatically when the application starts.
+- Code-first GraphQL generates the schema in memory in production/test/default mode; only explicit `NODE_ENV=local` writes `src/schema.gql` for local tooling. No source tree or writable application directory is required in production.
 - Adding `description` options to `@ObjectType`, `@Field`, `@Query`, and `@Args` decorators surfaces documentation directly inside GraphQL explorers and **Apollo Sandbox**.
 - GraphiQL/introspection require explicit local/test tools opt-in; production keeps them disabled. Cross-origin clients require an exact configured origin, never wildcard CORS.
 

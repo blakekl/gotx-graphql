@@ -33,7 +33,10 @@ import {
       useFactory: (config: ConfigService) => {
         const settings = apiConfiguration(config);
         return {
-          autoSchemaFile: join(process.cwd(), 'src/schema.gql'),
+          autoSchemaFile:
+            config.get<string>('NODE_ENV') === 'local'
+              ? join(process.cwd(), 'src/schema.gql')
+              : true,
           sortSchema: true,
           graphiql: settings.developmentTools,
           introspection: settings.developmentTools,

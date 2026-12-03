@@ -1,6 +1,6 @@
 # Testing the public API
 
-Use Node 22.18+, installed project dependencies, Docker, and the locally installed image
+Use Node 24.21.0 (supported range `>=24.15.0 <25`), installed project dependencies, Docker, and the locally installed image
 `postgres@sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea`.
 No running API, `.env` or restored database is needed.
 
@@ -8,6 +8,7 @@ No running API, `.env` or restored database is needed.
     npm run lint
     npm run test:e2e
     npm run build
+    npm run test:package
     npm exec --no -- tsc --noEmit --incremental false -p tsconfig.json
     git diff --check
 
