@@ -17,6 +17,7 @@ it('runs the focused compiled Fastify/PostgreSQL contracts', () => {
       'test/adversarial-guardrails.mjs',
       'test/lifecycle.mjs',
       'test/database-lifecycle.mjs',
+      'test/production-package.mjs',
     ],
     { stdio: 'inherit', timeout: 120000 },
   );

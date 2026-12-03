@@ -1,0 +1,49 @@
+# Administrator supplies an immutable API_IMAGE and approved private network.
+# This file never provisions Postgres, Rails, a volume or host credentials.
+services:
+  api:
+    image: ${API_IMAGE:?Set the approved immutable API image}
+    pull_policy: never
+    read_only: true
+    user: node
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 128
+    mem_limit: 512m
+    restart: unless-stopped
+    stop_grace_period: 35s
+    ports:
+      - '127.0.0.1:${API_BIND_PORT:-4000}:4000'
+    networks: [private]
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: '4000'
+      API_DEVELOPMENT_TOOLS: 'false'
+      # Unset optional variables are omitted, not injected as invalid blanks.
+      API_CORS_ORIGINS:
+      API_TRUSTED_PROXIES:
+      DB_HOST: ${DB_HOST:?Supply approved private DB hostname}
+      DB_PORT: ${DB_PORT:?Supply DB port}
+      DB_USER: ${DB_USER:?Supply audited SELECT-only login}
+      DB_PASSWORD: ${DB_PASSWORD:?Inject password from administrator secret store}
+      DB_NAME: ${DB_NAME:?Supply DB name}
+      DB_TLS_MODE: ${DB_TLS_MODE:?Supply approved verify or disabled policy}
+      # Custom CA is optional only in verify mode; do not set it when disabled.
+      DB_TLS_CA:
+    healthcheck:
+      test:
+        [
+          CMD,
+          node,
+          -e,
+          "fetch('http://127.0.0.1:4000/health/ready',{signal:AbortSignal.timeout(4000)}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+networks:
+  private:
+    external: true
+    name: ${API_PRIVATE_NETWORK:?Supply administrator-approved existing private network}
