@@ -52,6 +52,42 @@ privilege audits and deployment limitations. This does not guarantee cleanup aft
 SIGKILL or a host/Docker failure. CI additionally cleans containers carrying its
 unique run label, provisions the pinned image, and uses synthetic data only.
 
+### Fixture SQL startup readiness
+
+The fixture retries `SELECT 1` against a monotonic 15-second startup deadline,
+not a fixed connection-attempt count. Fast resets previously exhausted 50
+attempts after roughly five seconds of retry delays even when time remained for
+startup. Fifty slow connection failures could instead each consume the full
+one-second connection timeout in addition to retry delays. A
+controlled virtual-clock regression demonstrates that retry-budget defect; it
+does not establish why PostgreSQL was unavailable in a historical hosted run.
+Retained hosted connection-reset/termination errors alone cannot distinguish
+server initialization, networking or other startup failures.
+
+Only successful SQL before the deadline admits setup. TCP acceptance and a
+running container are not readiness. Each probe has a client query timeout of
+at most one second (also capped to the remaining allowance); connection
+acquisition retains its one-second pool timeout. An in-flight acquisition/read
+can overrun the deadline by up to those driver bounds plus scheduling overhead;
+late success is rejected and no further probe is started. Exhaustion includes
+the budget, attempt count and exact last driver error as `cause`. Schema, seed
+and application queries are outside this startup retry helper and still fail
+normally. The existing finally cleanup removes the exact owned container on
+setup failure.
+
+After building, run the focused controls with:
+
+    node --test --test-concurrency=1 test/synthetic-postgres-readiness.test.mjs test/synthetic-postgres-startup.test.mjs test/synthetic-postgres-cleanup.test.mjs
+
+These controls also run in `npm run test:e2e`: virtual-clock immediate/eventual
+SQL success and deadline cases, real pg connection resets through an owned
+loopback proxy followed by actual PostgreSQL SQL success, an accepted-but-stalled
+TCP handshake, setup-failure cleanup, and bounded exact-container removal. The
+proxy/reset and stalled-handshake cases are controlled fault injection, not
+reproduction of the historical hosted environment. The correction changes no
+production package inputs or runtime database retry policy; fresh hosted checks
+on a reviewed published candidate remain a separate gate.
+
 Rails owns the canonical schema in `gotx_bot/db/schema.rb`, version
 `2026_07_19_053030`. This API has no executable migrations. The single DDL block in
 `test/synthetic-postgres.mjs` is a query-test subset checked against that source:
