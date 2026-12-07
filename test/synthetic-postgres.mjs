@@ -1,13 +1,13 @@
 import 'reflect-metadata';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { setTimeout } from 'node:timers/promises';
 import { Pool } from 'pg';
 import { Test } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
 import { createApiAdapter } from '../dist/api-adapter.js';
 import { DatabaseService } from '../dist/database/database.service.js';
 import { createFixtureClose } from './synthetic-postgres-cleanup.mjs';
+import { waitForSqlReady } from './synthetic-postgres-readiness.mjs';
 
 const image =
   'postgres@sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea';
@@ -94,15 +94,7 @@ export async function startTestContext({
       statement_timeout: 5000,
     };
     pool = new Pool(config);
-    for (let attempt = 0; ; attempt++) {
-      try {
-        await pool.query('SELECT 1');
-        break;
-      } catch (error) {
-        if (attempt === 49) throw error;
-        await setTimeout(100);
-      }
-    }
+    await waitForSqlReady(pool);
     await initialize({ pool, containerId });
     await pool.query(schema);
     // Fixture admin owns reset/seed; the actual application has only five SELECTs.
